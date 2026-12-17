@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>Yamazaki Commands — مكتبة أوامر الجافاسكربت</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#F5F3FF',
+              100: '#EDE9FE',
+              200: '#DDD6FE',
+              300: '#C4B5FD',
+              400: '#A78BFA',
+              500: '#8B5CF6',
+              600: '#7C3AED',
+              700: '#6D28D9',
+              800: '#5B21B6',
+              900: '#4C1D95',
+              950: '#2E1065'
+            },
+            obsidian: {
+              800: '#1E1733',
+              900: '#151026',
+              950: '#0E0A1B'
+            }
+          },
+          fontFamily: {
+            sans: ['"IBM Plex Sans Arabic"', 'Cairo', 'Tajawal', 'Segoe UI', 'Tahoma', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', '"Fira Code"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          },
+          boxShadow: {
+            card: '0 1px 2px rgba(24, 18, 43, 0.04), 0 8px 24px -12px rgba(76, 29, 149, 0.08)',
+            'card-hover': '0 4px 12px rgba(24, 18, 43, 0.06), 0 18px 36px -14px rgba(109, 40, 217, 0.16)',
+            'violet-glow': '0 10px 30px -10px rgba(109, 40, 217, 0.45)'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    @layer base {
+      html { scroll-behavior: smooth; -webkit-tap-highlight-color: transparent; }
+      body { font-family: 'IBM Plex Sans Arabic', 'Cairo', 'Tajawal', 'Segoe UI', Tahoma, system-ui, sans-serif; }
+    }
+    .hero-grid {
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.07) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .code-scroll::-webkit-scrollbar { height: 6px; width: 6px; }
+    .code-scroll::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.04); }
+    .code-scroll::-webkit-scrollbar-thumb { background: rgba(167, 139, 250, 0.35); border-radius: 9999px; }
+    .tok-kw { color: #C4B5FD; font-weight: 600; }
+    .tok-str { color: #86EFAC; }
+    .tok-com { color: #7C739A; font-style: italic; }
+    .tok-num { color: #FDBA74; }
+    .tok-fn { color: #67E8F9; }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(16px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .animate-modal { animation: slideUp 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-toast { animation: toastIn 0.22s ease-out; }
+    .line-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  </style>
+</head>
+<body class="bg-[#F7F5FC] text-[#18122B] dark:bg-[#0D0A17] dark:text-[#F3F0FF] min-h-screen transition-colors duration-200 overflow-x-hidden pb-20 md:pb-12">
+
+  <!-- Clean Public Header (Zero Admin Links) -->
+  <header class="sticky top-0 z-40 border-b border-[#E7E2F4] dark:border-[#241B3E] bg-white/85 dark:bg-[#120D21]/85 backdrop-blur-lg">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <button type="button" id="brandHomeBtn" class="flex items-center gap-2.5 group focus:outline-none">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-600 via-brand-700 to-brand-900 flex items-center justify-center text-white shadow-violet-glow group-hover:scale-[1.03] transition-transform">
+          <i data-lucide="braces" class="w-5 h-5"></i>
+        </div>
+        <div class="text-right leading-tight">
+          <div class="font-extrabold text-[15px] sm:text-base tracking-tight text-[#18122B] dark:text-white flex items-center gap-1.5">
+            <span id="navSiteName">Yamazaki Commands</span>
+            <span class="hidden sm:inline-block text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-md bg-brand-100 text-brand-700 dark:bg-brand-900/60 dark:text-brand-300">JS</span>
+          </div>
+          <p id="navSiteSub" class="text-[11px] text-[#61587D] dark:text-[#9D93BF] hidden sm:block">v3.2.0 • JavaScript ESM</p>
+        </div>
+      </button>
+
+      <!-- Desktop Tabs: Public Only -->
+      <nav class="hidden md:flex items-center gap-1 bg-[#F2EFFA] dark:bg-[#1B1430] p-1 rounded-xl border border-[#E7E2F4] dark:border-[#2A2047]">
+        <button type="button" data-tab="library" class="top-tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition-all flex items-center gap-2">
+          <i data-lucide="code-2" class="w-4 h-4"></i>
+          <span>الأوامر</span>
+        </button>
+        <button type="button" data-tab="bookmarks" class="top-tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition-all flex items-center gap-2">
+          <i data-lucide="bookmark" class="w-4 h-4"></i>
+          <span>المحفوظات</span>
+          <span id="navBookmarkCount" class="text-[11px] px-1.5 py-0.5 rounded-full bg-brand-100 text-brand-700 dark:bg-brand-900/70 dark:text-brand-300 font-bold">0</span>
+        </button>
+      </nav>
+
+      <!-- Right Controls -->
+      <div class="flex items-center gap-2">
+        <span class="hidden lg:inline-flex items-center gap-1.5 px-3 h-9 rounded-xl bg-brand-50 dark:bg-brand-950/70 border border-brand-200/70 dark:border-brand-800/50 text-xs font-mono font-bold text-brand-700 dark:text-brand-300">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span>JavaScript ESM</span>
+        </span>
+        <button type="button" id="themeToggleBtn" title="تبديل المظهر" class="w-10 h-10 rounded-xl border border-[#E7E2F4] dark:border-[#2A2047] bg-white dark:bg-[#1A132E] text-[#4C1D95] dark:text-brand-300 hover:bg-brand-50 dark:hover:bg-brand-900/30 flex items-center justify-center transition-colors">
+          <i data-lucide="moon" id="themeIcon" class="w-[18px] h-[18px]"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-7 space-y-6">
+
+    <!-- Hero Banner -->
+    <section id="heroBanner" class="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-br from-[#3B0764] via-[#5B21B6] to-[#7C3AED] text-white p-6 sm:p-9 lg:p-10 shadow-violet-glow">
+      <div class="absolute inset-0 hero-grid opacity-70 pointer-events-none"></div>
+      <div class="absolute -left-24 -top-24 w-72 h-72 rounded-full bg-fuchsia-400/20 blur-3xl pointer-events-none"></div>
+      <div class="absolute -right-20 -bottom-24 w-72 h-72 rounded-full bg-indigo-400/25 blur-3xl pointer-events-none"></div>
+
+      <div class="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+        <div class="max-w-2xl space-y-3">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur-sm border border-white/20 text-xs font-semibold text-purple-50">
+            <span class="w-2 h-2 rounded-full bg-emerald-300 animate-pulse"></span>
+            <span id="heroStatsBadge">جاري التحميل...</span>
+          </div>
+          <h1 id="heroTitle" class="text-2xl sm:text-4xl font-extrabold tracking-tight leading-snug">
+            أوامر وإضافات بوت يامازاكي الجاهزة
+          </h1>
+          <p id="heroSubtitle" class="text-sm sm:text-base text-purple-100/90 leading-relaxed max-w-xl">
+            مكتبة أوامر JavaScript (Baileys / NIXCODE) مرتبة وجاهزة للنسخ أو التحميل المباشر كملفات plugins/*.js.
+          </p>
+        </div>
+
+        <div class="w-full lg:w-[390px] shrink-0">
+          <div class="relative">
+            <i data-lucide="search" class="w-5 h-5 text-brand-300 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input
+              type="text"
+              id="searchInput"
+              placeholder="ابحث بالاسم، الأمر (.طرد)، أو اسم الملف..."
+              class="w-full h-12 sm:h-[54px] pr-12 pl-10 rounded-2xl bg-white text-[#18122B] placeholder:text-[#7B7294] text-sm font-medium shadow-lg border-2 border-transparent focus:border-brand-300 focus:outline-none transition-all"
+            />
+            <button type="button" id="clearSearchBtn" class="hidden absolute left-3 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-[#7B7294] hover:text-brand-700 hover:bg-brand-50 transition-colors" title="مسح البحث">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <div class="mt-2.5 flex items-center justify-between text-[11px] text-purple-100/85 px-1">
+            <span>اختصار: <kbd class="px-1.5 py-0.5 rounded bg-white/15 font-mono text-[10px]">/</kbd> للبحث السريع</span>
+            <span id="matchSummary">0 أمر</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bookmarks Subheader -->
+    <section id="bookmarksHeader" class="hidden flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-[#161028] border border-[#E7E2F4] dark:border-[#261C42] rounded-2xl p-5 shadow-card">
+      <div>
+        <h2 class="text-xl font-extrabold text-[#18122B] dark:text-white flex items-center gap-2">
+          <i data-lucide="bookmark" class="w-5 h-5 text-brand-600"></i>
+          <span>الأوامر المحفوظة</span>
+        </h2>
+        <p class="text-sm text-[#61587D] dark:text-[#9D93BF] mt-0.5">الإضافات التي حفظتها للرجوع السريع إليها على جهازك.</p>
+      </div>
+      <button type="button" id="backToLibraryBtn" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-[#DDD6FE] dark:border-brand-800 text-brand-700 dark:text-brand-300 text-sm font-semibold hover:bg-brand-50 dark:hover:bg-brand-900/30 transition-colors">
+        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        <span>عرض كل الأوامر</span>
+      </button>
+    </section>
+
+    <!-- Filters Bar -->
+    <section class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div id="categoryPills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 -mx-1 px-1"></div>
+      <div class="flex items-center gap-2 shrink-0">
+        <select id="permFilter" class="h-10 px-3 rounded-xl bg-white dark:bg-[#161028] border border-[#E7E2F4] dark:border-[#2A2047] text-xs sm:text-sm font-semibold text-[#31294B] dark:text-[#E5DFFF] focus:outline-none focus:border-brand-500">
+          <option value="all">كل الصلاحيات</option>
+          <option value="public">متاح للجميع</option>
+          <option value="group">للمجموعات فقط</option>
+          <option value="admin">مشرف فقط</option>
+          <option value="owner">مطور فقط</option>
+        </select>
+        <select id="sortSelect" class="h-10 px-3 rounded-xl bg-white dark:bg-[#161028] border border-[#E7E2F4] dark:border-[#2A2047] text-xs sm:text-sm font-semibold text-[#31294B] dark:text-[#E5DFFF] focus:outline-none focus:border-brand-500">
+          <option value="newest">الأحدث</option>
+          <option value="copies">الأكثر نسخاً</option>
+          <option value="alpha">الاسم (أ-ي)</option>
+        </select>
+      </div>
+    </section>
+
+    <!-- Commands Grid -->
+    <section id="commandsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5"></section>
+
+    <!-- Empty State -->
+    <section id="emptyState" class="hidden rounded-2xl bg-white dark:bg-[#161028] border border-dashed border-[#D6CCF2] dark:border-[#2E224F] p-10 text-center">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-brand-50 dark:bg-brand-900/40 text-brand-600 dark:text-brand-300 flex items-center justify-center mb-3">
+        <i data-lucide="search-x" class="w-7 h-7"></i>
+      </div>
+      <h3 class="text-base font-bold text-[#18122B] dark:text-white">لا توجد أوامر مطابقة</h3>
+      <p class="text-sm text-[#61587D] dark:text-[#9D93BF] mt-1">جرّب تغيير كلمة البحث أو اختيار تصنيف آخر.</p>
+      <button type="button" id="resetFiltersBtn" class="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand-700 text-white text-sm font-semibold hover:bg-brand-800 transition-colors">
+        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+        <span>إعادة ضبط البحث</span>
+      </button>
+    </section>
+  </main>
+
+  <!-- Mobile Bottom Nav (Public Only) -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[#E7E2F4] dark:border-[#241B3E] bg-white/95 dark:bg-[#120D21]/95 backdrop-blur-lg">
+    <div class="grid grid-cols-2 h-16 px-4">
+      <button type="button" data-tab="library" class="mobile-tab-btn flex flex-col items-center justify-center gap-1 text-[11px] font-bold transition-colors">
+        <i data-lucide="code-2" class="w-5 h-5"></i>
+        <span>الأوامر</span>
+      </button>
+      <button type="button" data-tab="bookmarks" class="mobile-tab-btn flex flex-col items-center justify-center gap-1 text-[11px] font-bold transition-colors relative">
+        <i data-lucide="bookmark" class="w-5 h-5"></i>
+        <span>المحفوظات</span>
+        <span id="mobileBookmarkDot" class="hidden absolute top-2 right-1/3 w-2 h-2 rounded-full bg-brand-600"></span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Full Code Viewer Modal -->
+  <div id="viewerModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#0C071A]/65 backdrop-blur-sm p-0 sm:p-4">
+    <div class="animate-modal w-full sm:max-w-3xl max-h-[92vh] sm:max-h-[88vh] bg-white dark:bg-[#150F26] rounded-t-3xl sm:rounded-3xl border border-[#E7E2F4] dark:border-[#2A2047] shadow-2xl flex flex-col overflow-hidden">
+      <div class="p-5 sm:px-6 border-b border-[#EFEAF9] dark:border-[#241B3E] flex items-start justify-between gap-4">
+        <div class="space-y-1.5 min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="viewerTrigger" dir="ltr" class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-brand-700 text-white"></span>
+            <span id="viewerCategory" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-brand-50 text-brand-700 dark:bg-brand-900/40 dark:text-brand-300"></span>
+            <span id="viewerCooldown" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-[#F2EFFA] text-[#524B6B] dark:bg-[#231A3D] dark:text-[#C4B5FD]"></span>
+          </div>
+          <h3 id="viewerTitle" class="text-lg sm:text-xl font-extrabold text-[#18122B] dark:text-white leading-snug"></h3>
+          <div id="viewerAliases" class="flex flex-wrap items-center gap-1.5"></div>
+        </div>
+        <button type="button" id="closeViewerBtn" class="w-9 h-9 rounded-xl bg-[#F3EFFB] dark:bg-[#231A3D] text-[#524B6B] dark:text-[#BDB3D9] hover:text-brand-700 flex items-center justify-center shrink-0">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-5 sm:p-6 overflow-y-auto space-y-4 flex-1">
+        <div>
+          <h4 class="text-xs font-bold text-[#61587D] dark:text-[#9D93BF] mb-1">الوصف</h4>
+          <p id="viewerDescription" class="text-sm text-[#2A2342] dark:text-[#E5DFFF] leading-relaxed"></p>
+        </div>
+
+        <div id="viewerPermsWrap" class="flex flex-wrap items-center gap-1.5"></div>
+
+        <div id="viewerUsageWrap" class="rounded-xl bg-brand-50/80 dark:bg-brand-950/50 border border-brand-200/70 dark:border-brand-800/40 p-3.5">
+          <h4 class="text-xs font-bold text-brand-800 dark:text-brand-300 mb-1 flex items-center gap-1.5">
+            <i data-lucide="terminal" class="w-3.5 h-3.5"></i>
+            <span>طريقة الاستخدام</span>
+          </h4>
+          <p id="viewerUsage" class="text-xs sm:text-sm text-[#3B216E] dark:text-brand-100 leading-relaxed whitespace-pre-wrap"></p>
+        </div>
+
+        <div class="rounded-2xl overflow-hidden border border-[#2B204A] bg-obsidian-950 shadow-lg">
+          <div class="flex items-center justify-between px-4 py-2.5 bg-obsidian-900 border-b border-[#261C42]">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="flex gap-1.5 shrink-0">
+                <span class="w-2.5 h-2.5 rounded-full bg-rose-400/80"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-amber-300/80"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400/80"></span>
+              </span>
+              <span id="viewerFilename" dir="ltr" class="font-mono text-[11px] text-[#A89EC8] truncate"></span>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" id="viewerDownloadBtn" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-brand-200 hover:bg-white/10 transition-colors">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                <span>تحميل .js</span>
+              </button>
+              <button type="button" id="viewerCopyBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-500 text-white text-[11px] font-bold transition-colors">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                <span>نسخ الكود</span>
+              </button>
+            </div>
+          </div>
+          <pre dir="ltr" class="p-4 text-[12px] sm:text-[13px] leading-relaxed font-mono text-[#ECE8FA] overflow-x-auto code-scroll text-left max-h-[380px]"><code id="viewerCodeBlock"></code></pre>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-[#61587D] dark:text-[#9D93BF]">
+          <span id="viewerMetaStats"></span>
+          <span id="viewerUpdatedDate"></span>
+        </div>
+      </div>
+
+      <div class="p-4 sm:px-6 border-t border-[#EFEAF9] dark:border-[#241B3E] bg-[#FAF8FE] dark:bg-[#120D21] flex items-center justify-between gap-3">
+        <button type="button" id="viewerBookmarkBtn" class="inline-flex items-center gap-2 h-10 px-4 rounded-xl border border-[#DDD6FE] dark:border-[#342659] text-sm font-semibold text-brand-700 dark:text-brand-300 hover:bg-brand-50 dark:hover:bg-brand-900/30 transition-colors">
+          <i data-lucide="bookmark" class="w-4 h-4"></i>
+          <span>حفظ</span>
+        </button>
+        <button type="button" id="viewerCopyFooterBtn" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 h-10 px-6 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-sm font-bold shadow-violet-glow transition-all">
+          <i data-lucide="copy" class="w-4 h-4"></i>
+          <span>نسخ الكود بالكامل</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-[70] flex flex-col items-center gap-2 pointer-events-none w-full max-w-sm px-4"></div>
+
+  <script src="commands-data.js"></script>
+  <script>
+    (() => {
+      const STORAGE_KEYS = {
+        commands: 'yamazaki_commands_v2',
+        bookmarks: 'yamazaki_bookmarks_v2',
+        settings: 'yamazaki_settings_v2',
+        theme: 'yamazaki_theme_v2'
+      };
+
+      const CATEGORIES = ['الكل', 'إدارة المجموعات', 'الحماية', 'الأدوات', 'الذكاء الاصطناعي', 'الديني', 'الألعاب', 'المطور'];
+
+      function readStorage(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch { return fallback; }
+      }
+      function writeStorage(key, value) {
+        try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
+      }
+
+      const defaultSettings = window.YAMAZAKI_DEFAULT_SETTINGS || {
+        siteName: 'Yamazaki Commands',
+        botVersion: 'v3.2.0 • JavaScript ESM',
+        prefix: '.',
+        heroTitle: 'أوامر وإضافات بوت يامازاكي الجاهزة',
+        heroSubtitle: 'مكتبة أوامر JavaScript (Baileys / NIXCODE) مرتبة وجاهزة للنسخ أو التحميل المباشر.'
+      };
+      const defaultCommands = window.YAMAZAKI_DEFAULT_COMMANDS || [];
+
+      const state = {
+        commands: readStorage(STORAGE_KEYS.commands, defaultCommands),
+        bookmarks: new Set(readStorage(STORAGE_KEYS.bookmarks, [])),
+        settings: { ...defaultSettings, ...readStorage(STORAGE_KEYS.settings, {}) },
+        tab: 'library',
+        category: 'الكل',
+        permFilter: 'all',
+        sortBy: 'newest',
+        query: '',
+        activeViewerId: null
+      };
+
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function highlightJS(code) {
+        const re = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/|`(?:\\.|[^`\\])*`|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\b(?:import|export|default|from|const|let|var|async|await|function|return|if|else|for|while|try|catch|throw|new|true|false|null|undefined|typeof)\b|\b\d+\b|\b[A-Za-z_][A-Za-z0-9_]*(?=\s*\())/g;
+        let out = '';
+        let last = 0;
+        let m;
+        while ((m = re.exec(code)) !== null) {
+          out += escapeHtml(code.slice(last, m.index));
+          const t = m[0];
+          let cls = 'tok-fn';
+          if (t.startsWith('//') || t.startsWith('/*')) cls = 'tok-com';
+          else if (t.startsWith('"') || t.startsWith("'") || t.startsWith('`')) cls = 'tok-str';
+          else if (/^\d+$/.test(t)) cls = 'tok-num';
+          else if (/^(import|export|default|from|const|let|var|async|await|function|return|if|else|for|while|try|catch|throw|new|true|false|null|undefined|typeof)$/.test(t)) cls = 'tok-kw';
+          out += `<span class="${cls}">${escapeHtml(t)}</span>`;
+          last = re.lastIndex;
+        }
+        return out + escapeHtml(code.slice(last));
+      }
+
+      function refreshIcons() {
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          window.lucide.createIcons();
+        }
+      }
+
+      function showToast(msg, type = 'success') {
+        const box = document.getElementById('toastContainer');
+        const el = document.createElement('div');
+        const cls = type === 'error'
+          ? 'bg-rose-600 text-white'
+          : type === 'info'
+            ? 'bg-obsidian-900 text-white border border-brand-500/40'
+            : 'bg-brand-800 text-white border border-brand-400/30';
+        const icon = type === 'error' ? 'alert-circle' : type === 'info' ? 'info' : 'check-circle-2';
+        el.className = `animate-toast pointer-events-auto flex items-center gap-2 px-4 py-2.5 rounded-2xl shadow-xl text-xs sm:text-sm font-semibold ${cls}`;
+        el.innerHTML = `<i data-lucide="${icon}" class="w-4 h-4 shrink-0"></i><span>${escapeHtml(msg)}</span>`;
+        box.appendChild(el);
+        refreshIcons();
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transform = 'translateY(8px)';
+          el.style.transition = 'all 0.2s ease';
+          setTimeout(() => el.remove(), 220);
+        }, 2300);
+      }
+
+      async function copyText(text) {
+        try {
+          if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(text);
+            return true;
+          }
+        } catch {}
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          const ok = document.execCommand('copy');
+          ta.remove();
+          return ok;
+        } catch { return false; }
+      }
+
+      function downloadJS(filename, content) {
+        const safeName = filename && filename.endsWith('.js') ? filename : `${filename || 'command'}.js`;
+        const blob = new Blob([content], { type: 'text/javascript;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = safeName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      function permBadges(perms = {}) {
+        const items = [];
+        if (perms.owner) items.push(['مطور فقط', 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300']);
+        if (perms.group) items.push(['مجموعات', 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300']);
+        if (perms.admin) items.push(['مشرف', 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300']);
+        if (perms.botAdmin) items.push(['البوت مشرف', 'bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-300']);
+        if (!items.length) items.push(['متاح للجميع', 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300']);
+        return items.map(([label, cls]) => `<span class="text-[10px] font-bold px-2 py-0.5 rounded-md ${cls}">${label}</span>`).join('');
+      }
+
+      function applyTheme(mode) {
+        const isDark = mode === 'dark';
+        document.documentElement.classList.toggle('dark', isDark);
+        document.getElementById('themeIcon').setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+        writeStorage(STORAGE_KEYS.theme, mode);
+        refreshIcons();
+      }
+
+      function renderHeader() {
+        document.getElementById('navSiteName').textContent = state.settings.siteName;
+        document.getElementById('navSiteSub').textContent = state.settings.botVersion || 'JavaScript ESM';
+        document.getElementById('heroTitle').textContent = state.settings.heroTitle;
+        document.getElementById('heroSubtitle').textContent = state.settings.heroSubtitle;
+        document.title = `${state.settings.siteName} — مكتبة أوامر الجافاسكربت`;
+      }
+
+      function renderTabs() {
+        const count = Array.from(state.bookmarks).filter(id => state.commands.some(c => c.id === id && c.status === 'published')).length;
+        document.getElementById('navBookmarkCount').textContent = count;
+        document.getElementById('mobileBookmarkDot').classList.toggle('hidden', count === 0);
+
+        document.querySelectorAll('.top-tab-btn').forEach(btn => {
+          const active = btn.dataset.tab === state.tab;
+          btn.className = `top-tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 ${
+            active
+              ? 'bg-white dark:bg-[#2A1F4B] text-brand-700 dark:text-brand-200 shadow-sm'
+              : 'text-[#61587D] dark:text-[#9D93BF] hover:text-brand-700 dark:hover:text-white'
+          }`;
+        });
+        document.querySelectorAll('.mobile-tab-btn').forEach(btn => {
+          const active = btn.dataset.tab === state.tab;
+          btn.className = `mobile-tab-btn flex flex-col items-center justify-center gap-1 text-[11px] font-bold transition-colors relative ${
+            active ? 'text-brand-700 dark:text-brand-300' : 'text-[#756C91] dark:text-[#8E84AD]'
+          }`;
+        });
+
+        document.getElementById('heroBanner').classList.toggle('hidden', state.tab !== 'library');
+        document.getElementById('bookmarksHeader').classList.toggle('hidden', state.tab !== 'bookmarks');
+      }
+
+      function getFiltered() {
+        const q = state.query.trim().toLowerCase();
+        let list = state.commands.filter(c => c.status === 'published');
+        if (state.tab === 'bookmarks') list = list.filter(c => state.bookmarks.has(c.id));
+        if (state.category !== 'الكل') list = list.filter(c => c.category === state.category);
+        if (state.permFilter === 'public') list = list.filter(c => !c.perms?.owner && !c.perms?.admin && !c.perms?.group);
+        else if (state.permFilter === 'group') list = list.filter(c => c.perms?.group);
+        else if (state.permFilter === 'admin') list = list.filter(c => c.perms?.admin);
+        else if (state.permFilter === 'owner') list = list.filter(c => c.perms?.owner);
+
+        if (q) {
+          list = list.filter(c =>
+            c.title.toLowerCase().includes(q) ||
+            (c.trigger || '').toLowerCase().includes(q) ||
+            (c.filename || '').toLowerCase().includes(q) ||
+            (c.description || '').toLowerCase().includes(q) ||
+            (c.aliases || []).some(a => String(a).toLowerCase().includes(q))
+          );
+        }
+
+        if (state.sortBy === 'copies') list.sort((a, b) => (b.copies || 0) - (a.copies || 0));
+        else if (state.sortBy === 'alpha') list.sort((a, b) => a.title.localeCompare(b.title, 'ar'));
+        else list.sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0) || (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+
+        return list;
+      }
+
+      function render() {
+        renderHeader();
+        renderTabs();
+
+        const published = state.commands.filter(c => c.status === 'published');
+        const totalCopies = published.reduce((s, c) => s + (Number(c.copies) || 0), 0);
+        document.getElementById('heroStatsBadge').textContent = `${published.length} إضافة منشورة • ${totalCopies.toLocaleString('en-US')} عملية نسخ`;
+
+        // Category pills
+        const pillBox = document.getElementById('categoryPills');
+        pillBox.innerHTML = CATEGORIES.map(cat => {
+          const active = state.category === cat;
+          return `<button type="button" data-cat="${escapeHtml(cat)}" class="shrink-0 h-10 px-4 rounded-xl text-xs sm:text-sm font-semibold border transition-all ${
+            active
+              ? 'bg-brand-700 text-white border-brand-700 shadow-sm'
+              : 'bg-white dark:bg-[#161028] text-[#4C4366] dark:text-[#C4B5FD] border-[#E7E2F4] dark:border-[#2A2047] hover:border-brand-300'
+          }">${escapeHtml(cat)}</button>`;
+        }).join('');
+        pillBox.querySelectorAll('[data-cat]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.category = btn.dataset.cat;
+            render();
+          });
+        });
+
+        const list = getFiltered();
+        document.getElementById('matchSummary').textContent = `${list.length} أمر`;
+        document.getElementById('clearSearchBtn').classList.toggle('hidden', !state.query);
+
+        const grid = document.getElementById('commandsGrid');
+        const empty = document.getElementById('emptyState');
+
+        if (!list.length) {
+          grid.innerHTML = '';
+          empty.classList.remove('hidden');
+          refreshIcons();
+          return;
+        }
+        empty.classList.add('hidden');
+
+        grid.innerHTML = list.map(cmd => {
+          const saved = state.bookmarks.has(cmd.id);
+          const lines = (cmd.code || '').split('\n');
+          const preview = lines.slice(0, 5).join('\n');
+          return `
+            <article class="group flex flex-col rounded-2xl bg-white dark:bg-[#161028] border border-[#E7E2F4] dark:border-[#261C42] shadow-card hover:shadow-card-hover hover:border-brand-300 dark:hover:border-brand-700 transition-all overflow-hidden">
+              <div class="p-4 sm:p-5 flex-1 flex flex-col gap-3">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span dir="ltr" class="font-mono text-[11px] font-bold px-2 py-0.5 rounded-lg bg-brand-700 text-white">${escapeHtml(cmd.trigger)}</span>
+                    <span class="text-[11px] font-semibold px-2 py-0.5 rounded-lg bg-brand-50 text-brand-700 dark:bg-brand-900/50 dark:text-brand-300">${escapeHtml(cmd.category)}</span>
+                    ${cmd.featured ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-fuchsia-100 text-fuchsia-700 dark:bg-fuchsia-900/40 dark:text-fuchsia-300 flex items-center gap-0.5"><i data-lucide="sparkles" class="w-2.5 h-2.5"></i>مميز</span>` : ''}
+                    ${cmd.isNew ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">جديد</span>` : ''}
+                  </div>
+                  <button type="button" data-action="bookmark" data-id="${cmd.id}" class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                    saved ? 'bg-brand-100 text-brand-700 dark:bg-brand-900/60 dark:text-brand-300' : 'text-[#8E84AD] hover:bg-brand-50 hover:text-brand-700'
+                  }">
+                    <i data-lucide="bookmark" class="w-4 h-4 ${saved ? 'fill-current' : ''}"></i>
+                  </button>
+                </div>
+
+                <div>
+                  <h3 class="text-base font-extrabold text-[#18122B] dark:text-white group-hover:text-brand-700 dark:group-hover:text-brand-300 transition-colors leading-snug">${escapeHtml(cmd.title)}</h3>
+                  <p class="text-xs sm:text-[13px] text-[#61587D] dark:text-[#9D93BF] mt-1 leading-relaxed line-clamp-2">${escapeHtml(cmd.description)}</p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-1">${permBadges(cmd.perms)}</div>
+
+                <div class="mt-auto rounded-xl bg-obsidian-950 border border-[#271C45] overflow-hidden">
+                  <div class="flex items-center justify-between px-3 py-1.5 bg-obsidian-900 border-b border-[#22183C]">
+                    <span dir="ltr" class="font-mono text-[10px] font-semibold text-brand-300 truncate max-w-[170px]">plugins/${escapeHtml(cmd.filename || 'cmd.js')}</span>
+                    <button type="button" data-action="copy" data-id="${cmd.id}" class="inline-flex items-center gap-1 text-[10px] font-bold text-purple-200 hover:text-white shrink-0">
+                      <i data-lucide="copy" class="w-3 h-3"></i>
+                      <span>نسخ سريع</span>
+                    </button>
+                  </div>
+                  <pre dir="ltr" class="p-3 text-[11px] font-mono leading-relaxed text-[#E9E4FA] overflow-x-auto code-scroll text-left cursor-pointer" data-action="view" data-id="${cmd.id}"><code>${highlightJS(preview)}</code></pre>
+                  ${lines.length > 5 ? `<button type="button" data-action="view" data-id="${cmd.id}" class="w-full py-1.5 px-3 text-[10px] font-semibold text-brand-300 hover:text-white bg-obsidian-900/90 border-t border-[#22183C] flex items-center justify-center gap-1 transition-colors"><span>عرض الكود الكامل (${lines.length} سطر)</span><i data-lucide="chevron-left" class="w-3 h-3"></i></button>` : ''}
+                </div>
+              </div>
+
+              <div class="px-4 py-3 border-t border-[#F1ECFA] dark:border-[#22193A] bg-[#FBFAFE] dark:bg-[#130D24] flex items-center justify-between gap-2">
+                <div class="flex items-center gap-3 text-[11px] font-semibold text-[#6F668A] dark:text-[#968CB8]">
+                  <span class="inline-flex items-center gap-1"><i data-lucide="copy-check" class="w-3.5 h-3.5 text-brand-600 dark:text-brand-400"></i>${Number(cmd.copies || 0)}</span>
+                  <span class="inline-flex items-center gap-1"><i data-lucide="timer" class="w-3.5 h-3.5"></i>${Number(cmd.cooldown || 0)}ث</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" data-action="download" data-id="${cmd.id}" title="تحميل ملف .js" class="w-8 h-8 rounded-lg border border-[#DDD6FE] dark:border-[#342659] text-brand-700 dark:text-brand-300 hover:bg-brand-50 dark:hover:bg-brand-900/30 flex items-center justify-center transition-colors">
+                    <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <button type="button" data-action="view" data-id="${cmd.id}" class="h-8 px-3 rounded-lg border border-[#DDD6FE] dark:border-[#342659] text-xs font-bold text-brand-700 dark:text-brand-300 hover:bg-brand-50 dark:hover:bg-brand-900/30 transition-colors">
+                    التفاصيل
+                  </button>
+                  <button type="button" data-action="copy" data-id="${cmd.id}" class="inline-flex items-center gap-1 h-8 px-3 rounded-lg bg-brand-700 hover:bg-brand-800 text-white text-xs font-bold transition-colors">
+                    <i data-lucide="copy" class="w-3 h-3"></i>
+                    <span>نسخ</span>
+                  </button>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join('');
+
+        refreshIcons();
+      }
+
+      async function handleCopy(id) {
+        const cmd = state.commands.find(c => c.id === id);
+        if (!cmd) return;
+        const ok = await copyText(cmd.code);
+        if (ok) {
+          cmd.copies = (Number(cmd.copies) || 0) + 1;
+          writeStorage(STORAGE_KEYS.commands, state.commands);
+          showToast(`تم نسخ ${cmd.filename || cmd.trigger} بنجاح`);
+          render();
+        } else {
+          showToast('تعذر النسخ تلقائياً.', 'error');
+        }
+      }
+
+      function handleBookmark(id) {
+        if (state.bookmarks.has(id)) {
+          state.bookmarks.delete(id);
+          showToast('تمت الإزالة من المحفوظات', 'info');
+        } else {
+          state.bookmarks.add(id);
+          showToast('تم حفظ الأمر');
+        }
+        writeStorage(STORAGE_KEYS.bookmarks, Array.from(state.bookmarks));
+        render();
+        if (state.activeViewerId === id) updateViewerBookmark(id);
+      }
+
+      function updateViewerBookmark(id) {
+        const saved = state.bookmarks.has(id);
+        document.getElementById('viewerBookmarkBtn').innerHTML = `<i data-lucide="bookmark" class="w-4 h-4 ${saved ? 'fill-current' : ''}"></i><span>${saved ? 'محفوظ' : 'حفظ'}</span>`;
+        refreshIcons();
+      }
+
+      function openViewer(id) {
+        const cmd = state.commands.find(c => c.id === id);
+        if (!cmd) return;
+        state.activeViewerId = id;
+        document.getElementById('viewerTrigger').textContent = cmd.trigger;
+        document.getElementById('viewerCategory').textContent = cmd.category;
+        document.getElementById('viewerCooldown').textContent = `الكولداون: ${Number(cmd.cooldown || 0)} ث`;
+        document.getElementById('viewerTitle').textContent = cmd.title;
+        document.getElementById('viewerDescription').textContent = cmd.description;
+        document.getElementById('viewerAliases').innerHTML = (cmd.aliases || []).map(a =>
+          `<span dir="ltr" class="font-mono text-[11px] px-2 py-0.5 rounded-md bg-[#F2EFFA] dark:bg-[#231A3D] text-[#4C4366] dark:text-[#C4B5FD]">${escapeHtml(state.settings.prefix || '.')}${escapeHtml(a)}</span>`
+        ).join('');
+        document.getElementById('viewerPermsWrap').innerHTML = permBadges(cmd.perms);
+        const usageWrap = document.getElementById('viewerUsageWrap');
+        if (cmd.usage) {
+          usageWrap.classList.remove('hidden');
+          document.getElementById('viewerUsage').textContent = cmd.usage;
+        } else usageWrap.classList.add('hidden');
+        document.getElementById('viewerFilename').textContent = `plugins/${cmd.filename || 'command.js'}`;
+        document.getElementById('viewerCodeBlock').innerHTML = highlightJS(cmd.code || '');
+        document.getElementById('viewerMetaStats').textContent = `${(cmd.code || '').split('\n').length} سطر • ${Number(cmd.copies || 0)} عملية نسخ`;
+        document.getElementById('viewerUpdatedDate').textContent = `آخر تحديث: ${cmd.updatedAt || ''}`;
+        updateViewerBookmark(id);
+        document.getElementById('viewerModal').classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+        refreshIcons();
+      }
+
+      function closeViewer() {
+        document.getElementById('viewerModal').classList.add('hidden');
+        document.body.style.overflow = '';
+        state.activeViewerId = null;
+      }
+
+      // Events
+      document.querySelectorAll('[data-tab]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.tab = btn.dataset.tab;
+          render();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      });
+      document.getElementById('brandHomeBtn').addEventListener('click', () => { state.tab = 'library'; render(); });
+      document.getElementById('backToLibraryBtn').addEventListener('click', () => { state.tab = 'library'; render(); });
+      document.getElementById('themeToggleBtn').addEventListener('click', () => {
+        applyTheme(document.documentElement.classList.contains('dark') ? 'light' : 'dark');
+      });
+      const searchEl = document.getElementById('searchInput');
+      searchEl.addEventListener('input', () => { state.query = searchEl.value; render(); });
+      document.getElementById('clearSearchBtn').addEventListener('click', () => {
+        searchEl.value = ''; state.query = ''; render(); searchEl.focus();
+      });
+      document.getElementById('permFilter').addEventListener('change', e => { state.permFilter = e.target.value; render(); });
+      document.getElementById('sortSelect').addEventListener('change', e => { state.sortBy = e.target.value; render(); });
+      document.getElementById('resetFiltersBtn').addEventListener('click', () => {
+        state.query = ''; state.category = 'الكل'; state.permFilter = 'all';
+        searchEl.value = ''; document.getElementById('permFilter').value = 'all'; render();
+      });
+
+      document.getElementById('commandsGrid').addEventListener('click', e => {
+        const t = e.target.closest('[data-action]');
+        if (!t) return;
+        const id = t.dataset.id;
+        const action = t.dataset.action;
+        if (action === 'copy') handleCopy(id);
+        else if (action === 'bookmark') handleBookmark(id);
+        else if (action === 'view') openViewer(id);
+        else if (action === 'download') {
+          const cmd = state.commands.find(c => c.id === id);
+          if (cmd) { downloadJS(cmd.filename, cmd.code); showToast(`تم تحميل ${cmd.filename}`); }
+        }
+      });
+
+      document.getElementById('closeViewerBtn').addEventListener('click', closeViewer);
+      document.getElementById('viewerModal').addEventListener('click', e => { if (e.target.id === 'viewerModal') closeViewer(); });
+      document.getElementById('viewerCopyBtn').addEventListener('click', () => state.activeViewerId && handleCopy(state.activeViewerId));
+      document.getElementById('viewerCopyFooterBtn').addEventListener('click', () => state.activeViewerId && handleCopy(state.activeViewerId));
+      document.getElementById('viewerBookmarkBtn').addEventListener('click', () => state.activeViewerId && handleBookmark(state.activeViewerId));
+      document.getElementById('viewerDownloadBtn').addEventListener('click', () => {
+        const cmd = state.commands.find(c => c.id === state.activeViewerId);
+        if (cmd) { downloadJS(cmd.filename, cmd.code); showToast(`تم تحميل ${cmd.filename}`); }
+      });
+
+      // Live sync if admin.html updates localStorage in another tab
+      window.addEventListener('storage', e => {
+        if (e.key === STORAGE_KEYS.commands || e.key === STORAGE_KEYS.settings) {
+          state.commands = readStorage(STORAGE_KEYS.commands, defaultCommands);
+          state.settings = { ...defaultSettings, ...readStorage(STORAGE_KEYS.settings, {}) };
+          render();
+        }
+      });
+
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') closeViewer();
+        else if (e.key === '/' && document.activeElement.tagName !== 'INPUT') {
+          e.preventDefault(); searchEl.focus();
+        }
+      });
+
+      applyTheme(readStorage(STORAGE_KEYS.theme, 'light'));
+      render();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>Yamazaki Admin — لوحة إدارة الأوامر</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#F5F3FF',
+              100: '#EDE9FE',
+              200: '#DDD6FE',
+              300: '#C4B5FD',
+              400: '#A78BFA',
+              500: '#8B5CF6',
+              600: '#7C3AED',
+              700: '#6D28D9',
+              800: '#5B21B6',
+              900: '#4C1D95',
+              950: '#2E1065'
+            },
+            obsidian: {
+              800: '#1E1733',
+              900: '#151026',
+              950: '#0E0A1B'
+            }
+          },
+          fontFamily: {
+            sans: ['"IBM Plex Sans Arabic"', 'Cairo', 'Tajawal', 'Segoe UI', 'Tahoma', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', '"Fira Code"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          },
+          boxShadow: {
+            card: '0 1px 2px rgba(24, 18, 43, 0.04), 0 8px 24px -12px rgba(76, 29, 149, 0.08)',
+            'violet-glow': '0 10px 30px -10px rgba(109, 40, 217, 0.45)'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    @layer base {
+      html { scroll-behavior: smooth; -webkit-tap-highlight-color: transparent; }
+      body { font-family: 'IBM Plex Sans Arabic', 'Cairo', 'Tajawal', 'Segoe UI', Tahoma, system-ui, sans-serif; }
+    }
+    .hero-grid {
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.07) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+    .code-scroll::-webkit-scrollbar { height: 6px; width: 6px; }
+    .code-scroll::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.04); }
+    .code-scroll::-webkit-scrollbar-thumb { background: rgba(167, 139, 250, 0.35); border-radius: 9999px; }
+    .tok-kw { color: #C4B5FD; font-weight: 600; }
+    .tok-str { color: #86EFAC; }
+    .tok-com { color: #7C739A; font-style: italic; }
+    .tok-num { color: #FDBA74; }
+    .tok-fn { color: #67E8F9; }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(16px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .animate-modal { animation: slideUp 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-toast { animation: toastIn 0.22s ease-out; }
+    .line-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  </style>
+</head>
+<body class="bg-[#F7F5FC] text-[#18122B] dark:bg-[#0D0A17] dark:text-[#F3F0FF] min-h-screen transition-colors duration-200 overflow-x-hidden pb-12">
+
+  <!-- Admin Top Bar -->
+  <header class="sticky top-0 z-40 border-b border-[#E7E2F4] dark:border-[#241B3E] bg-white/85 dark:bg-[#120D21]/85 backdrop-blur-lg">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-700 via-brand-800 to-brand-950 flex items-center justify-center text-white shadow-violet-glow">
+          <i data-lucide="shield-check" class="w-5 h-5"></i>
+        </div>
+        <div class="leading-tight">
+          <div class="font-extrabold text-[15px] sm:text-base text-[#18122B] dark:text-white flex items-center gap-1.5">
+            <span>لوحة الإدارة</span>
+            <span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-md bg-brand-100 text-brand-700 dark:bg-brand-900/60 dark:text-brand-300">ADMIN</span>
+          </div>
+          <p id="adminSiteLabel" class="text-[11px] text-[#61587D] dark:text-[#9D93BF] hidden sm:block">Yamazaki Commands • JavaScript ESM</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <a href="index.html" target="_blank" rel="noopener" class="hidden sm:inline-flex items-center gap-1.5 h-9 px-3 rounded-xl border border-[#DDD6FE] dark:border-[#342659] text-xs font-bold text-brand-700 dark:text-brand-300 hover:bg-brand-50 dark:hover:bg-brand-900/30 transition-colors">
+          <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+          <span>صفحة الأوامر</span>
+        </a>
+        <button type="button" id="themeToggleBtn" title="تبديل المظهر" class="w-10 h-10 rounded-xl border border-[#E7E2F4] dark:border-[#2A2047] bg-white dark:bg-[#1A132E] text-[#4C1D95] dark:text-brand-300 hover:bg-brand-50 flex items-center justify-center transition-colors">
+          <i data-lucide="moon" id="themeIcon" class="w-[18px] h-[18px]"></i>
+        </button>
+        <button type="button" id="headerLogoutBtn" class="hidden inline-flex items-center gap-1.5 h-10 px-3 rounded-xl border border-rose-200 dark:border-rose-900/60 text-xs font-bold text-rose-600 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors">
+          <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">خروج</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+
+    <!-- Login Screen -->
+    <section id="loginCard" class="max-w-md mx-auto my-8 sm:my-14 rounded-3xl bg-white dark:bg-[#161028] border border-[#E7E2F4] dark:border-[#2A2047] shadow-card overflow-hidden">
+      <div class="bg-gradient-to-br from-[#3B0764] via-[#5B21B6] to-[#6D28D9] p-7 text-white text-center relative overflow-hidden">
+        <div class="absolute inset-0 hero-grid opacity-55 pointer-events-none"></div>
+        <div class="relative z-10">
+          <div class="w-14 h-14 mx-auto rounded-2xl bg-white/15 backdrop-blur-sm border border-white/20 flex items-center justify-center mb-3">
+            <i data-lucide="lock" class="w-7 h-7 text-brand-100"></i>
+          </div>
+          <h1 class="text-xl font-extrabold">دخول أدمن يامازاكي</h1>
+          <p class="text-xs text-purple-100/85 mt-1">صفحة إدارة منفصلة بالكامل عن صفحة الزوار</p>
+        </div>
+      </div>
+
+      <form id="loginForm" class="p-6 space-y-4">
+        <div>
+          <label for="passwordInput" class="block text-sm font-bold text-[#2A2342] dark:text-[#E5DFFF] mb-1.5">كلمة المرور</label>
+          <div class="relative">
+            <input
+              type="password"
+              id="passwordInput"
+              placeholder="أدخل كلمة مرور الإدارة..."
+              autocomplete="current-password"
+              class="w-full h-11 px-4 pl-11 rounded-xl bg-[#F8F6FC] dark:bg-[#0F0B1D] border border-[#DDD6FE] dark:border-[#302452] text-sm focus:outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-500/20"
+            />
+            <button type="button" id="togglePwdBtn" class="absolute left-3 top-1/2 -translate-y-1/2 text-[#7B7294] hover:text-brand-600">
+              <i data-lucide="eye" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <p id="loginError" class="hidden text-xs font-semibold text-rose-600 dark:text-rose-400 mt-1.5">كلمة المرور غير صحيحة.</p>
+        </div>
+        <button type="submit" class="w-full h-11 rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-bold text-sm shadow-violet-glow transition-all active:scale-[0.98] flex items-center justify-center gap-2">
+          <i data-lucide="log-in" class="w-4 h-4"></i>
+          <span>دخول لوحة التحكم</span>
+        </button>
+        <div class="rounded-xl bg-brand-50 dark:bg-brand-950/60 border border-brand-200/70 dark:border-brand-800/50 p-3 text-xs text-[#4C1D95] dark:text-brand-200 leading-relaxed">
+          كلمة المرور الافتراضية للتجربة:
+          <button type="button" id="fillDemoPwdBtn" class="font-mono font-bold underline decoration-dotted mx-0.5 hover:text-brand-600">admin123</button>
+          (يمكن تغييرها من الإعدادات).
+        </div>
+      </form>
+    </section>
+
+    <!-- Authenticated Workspace -->
+    <section id="workspace" class="hidden space-y-6">
+
+      <!-- Subheader & Tabs -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-[#161028] border border-[#E7E2F4] dark:border-[#2A2047] rounded-2xl p-5 shadow-card">
+        <div>
+          <h2 class="text-lg sm:text-xl font-extrabold text-[#18122B] dark:text-white">إدارة أوامر JavaScript (plugins/*.js)</h2>
+          <p class="text-xs sm:text-sm text-[#61587D] dark:text-[#9D93BF] mt-0.5">أضف، عدّل، احذف، ثم صدّر <code class="font-mono text-brand-700 dark:text-brand-300 font-bold">commands-data.js</code> لنشر التحديث للجميع.</p>
+        </div>
+        <div class="inline-flex bg-[#F2EFFA] dark:bg-[#1B1430] p-1 rounded-xl border border-[#E7E2F4] dark:border-[#2A2047] self-start sm:self-auto">
+          <button type="button" data-admin-tab="commands" class="subtab-btn px-4 py-2 rounded-lg text-xs font-bold transition-all">الأوامر</button>
+          <button type="button" data-admin-tab="settings" class="subtab-btn px-4 py-2 rounded-lg text-xs font-bold transition-all">الإعدادات</button>
+        </div>
+      </div>
+
+      <!-- TAB 1: COMMANDS -->
+      <div id="tabCommands" class="space-y-5">
+        <!-- KPIs -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <div class="rounded-2xl bg-white dark:bg-[#161028] border border-[#E7E2F4] dark:border-[#2A2047] p-4 shadow-card">
+            <div class="flex items-center justify-between text-xs font-semibold text-[#61587D] dark:text-[#9D93BF]">
+              <span>إجمالي الإضافات</span>
+              <span class="w-8 h-8 rounded-lg bg-brand-100 dark:bg-brand-900/50 text-brand-700 dark:text-brand-300 flex items-center justify-center"><i data-lucide="file-code-2" class="w-4 h-4"></i></span>
+            </div>
+            <div id="kpiTotal" class="text-2xl sm:text-3xl font-extrabold mt-2">0</div>
+            <div id="kpiPublishedSub" class="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold mt-1">0 منشور</div>
+          </div>
+          <div class="rounded-2xl bg-white dark:bg-[#161028] border border-[#E7E2F4] dark:border-[#2A2047] p-4 shadow-card">
+            <div class="flex items-center justify-between text-xs font-semibold text-[#61587D] dark:text-[#9D93BF]">
+              <span>مرات النسخ</span>
+              <span class="w-8 h-8 rounded-lg bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 flex items-center justify-center"><i data-lucide="copy" class="w-4 h-4"></i></span>
+            </div>
+            <div id="kpiCopies" class="text-2xl sm:text-3xl font-extrabold mt-2">0</div>
+            <div class="text-[11px] text-[#61587D] dark:text-[#9D93BF] mt-1">إجمالي النسخ</div>
+          </div>
+          <div class="rounded-2xl bg-white dark:bg-[#161028] border border-[#E7E2F4] dark:border-[#2A2047] p-4 shadow-card">
+            <div class="flex items-center justify-between text-xs font-semibold text-[#61587D] dark:text-[#9D93BF]">
+              <span>المسودات</span>
+              <span class="w-8 h-8 rounded-lg bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 flex items-center justify-center"><i data-lucide="eye-off" class="w-4 h-4"></i></span>
+            </div>
+            <div id="kpiDrafts" class="text-2xl sm:text-3xl font-extrabold mt-2">0</div>
+            <div class="text-[11px] text-[#61587D] dark:text-[#9D93BF] mt-1">مخفية عن الزوار</div>
+          </div>
+          <div class="rounded-2xl bg-white dark:bg-[#161028] border border-[#E7E2F4] dark:border-[#2A2047] p-4 shadow-card">
+            <div class="flex items-center justify-between text-xs font-semibold text-[#61587D] dark:text-[#9D93BF]">
+              <span>أوامر المطور</span>
+              <span class="w-8 h-8 rounded-lg bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-300 flex items-center justify-center"><i data-lucide="shield" class="w-4 h-4"></i></span>
+            </div>
+            <div id="kpiOwner" class="text-2xl sm:text-3xl font-extrabold mt-2">0</div>
+            <div class="text-[11px] text-[#61587D] dark:text-[#9D93BF] mt-1">owner: true</div>
+          </div>
+        </div>
+
+        <!-- Action Toolbar -->
+        <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3 bg-white dark:bg-[#161028] border border-[#E7E2F4] dark:border-[#2A2047] rounded-2xl p-3.5 shadow-card">
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1">
+            <div class="relative flex-1">
+              <i data-lucide="search" class="w-4 h-4 text-[#7B7294] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+              <input type="text" id="adminSearch" placeholder="ابحث بالاسم، الأمر، أو ملف .js..." class="w-full h-10 pr-10 pl-3 rounded-xl bg-[#F8F6FC] dark:bg-[#0F0B1D] border border-[#E7E2F4] dark:border-[#2A2047] text-sm focus:outline-none focus:border-brand-600" />
+            </div>
+            <select id="adminStatusFilter" class="h-10 px-3 rounded-xl bg-[#F8F6FC] dark:bg-[#0F0B1D] border border-[#E7E2F4] dark:border-[#2A2047] text-xs sm:text-sm font-semibold focus:outline-none focus:border-brand-600">
+              <option value="all">كل الحالات</option>
+              <option value="published">منشور</option>
+              <option value="draft">مسودة</option>
+            </select>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <input type="file" id="importJsonInput" accept=".json,application/json" class="hidden" />
+            <button type="button" id="importJsonBtn" class="inline-flex items-center justify-center gap-1.5 h-10 px-3 rounded-xl border border-[#DDD6FE] dark:border-[#342659] text-brand-700 dark:text-brand-300 text-xs font-bold hover:bg-brand-50 dark:hover:bg-brand-900/30 transition-colors">
+              <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+              <span>استيراد JSON</span>
+            </button>
+            <button type="button" id="exportJsonBtn" class="inline-flex items-center justify-center gap-1.5 h-10 px-3 rounded-xl border border-[#DDD6FE] dark:border-[#342659] text-brand-700 dark:text-brand-300 text-xs font-bold hover:bg-brand-50 dark:hover:bg-brand-900/30 transition-colors">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              <span>تصدير JSON</span>
+            </button>
+            <button type="button" id="exportDataJsBtn" class="inline-flex items-center justify-center gap-1.5 h-10 px-3.5 rounded-xl bg-obsidian-900 hover:bg-obsidian-800 text-brand-200 text-xs font-bold transition-colors">
+              <i data-lucide="file-output" class="w-3.5 h-3.5"></i>
+              <span>تصدير commands-data.js</span>
+            </button>
+            <button type="button" id="addCommandBtn" class="inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-xs sm:text-sm font-bold shadow-violet-glow transition-all flex-1 sm:flex-none">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>إضافة أمر جديد</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Desktop Table -->
+        <div class="hidden md:block rounded-2xl bg-white dark:bg-[#161028] border border-[#E7E2F4] dark:border-[#2A2047] shadow-card overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-right border-collapse">
+              <thead>
+                <tr class="border-b border-[#EFEAF9] dark:border-[#251C3F] bg-[#FAF8FE] dark:bg-[#1C1432] text-xs font-bold text-[#61587D] dark:text-[#A89EC8]">
+                  <th class="py-3.5 px-4">الأمر والملف</th>
+                  <th class="py-3.5 px-3">التصنيف</th>
+                  <th class="py-3.5 px-3">الصلاحيات</th>
+                  <th class="py-3.5 px-3">الحالة</th>
+                  <th class="py-3.5 px-3">النسخ</th>
+                  <th class="py-3.5 px-4 text-left">إجراءات</th>
+                </tr>
+              </thead>
+              <tbody id="tableBody" class="divide-y divide-[#F1ECFA] dark:divide-[#21193A] text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Mobile Cards -->
+        <div id="mobileCards" class="md:hidden space-y-3"></div>
+
+        <div id="adminEmpty" class="hidden rounded-2xl bg-white dark:bg-[#161028] border border-dashed border-[#D6CCF2] dark:border-[#2E224F] p-8 text-center text-sm text-[#61587D] dark:text-[#9D93BF]">
+          لا توجد أوامر مطابقة.
+        </div>
+      </div>
+
+      <!-- TAB 2: SETTINGS -->
+      <div id="tabSettings" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <form id="siteSettingsForm" class="rounded-2xl bg-white dark:bg-[#161028] border border-[#E7E2F4] dark:border-[#2A2047] p-5 sm:p-6 shadow-card space-y-4">
+          <h3 class="text-base font-extrabold flex items-center gap-2">
+            <i data-lucide="palette" class="w-4 h-4 text-brand-600"></i>
+            <span>هوية صفحة الأوامر</span>
+          </h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-[#4C4366] dark:text-[#BDB3D9] mb-1.5">اسم المنصة</label>
+              <input type="text" id="settingSiteName" class="w-full h-11 px-3.5 rounded-xl bg-[#F8F6FC] dark:bg-[#0F0B1D] border border-[#E7E2F4] dark:border-[#2A2047] text-sm focus:outline-none focus:border-brand-600" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-[#4C4366] dark:text-[#BDB3D9] mb-1.5">بادئة الأوامر (Prefix)</label>
+              <input type="text" id="settingPrefix" dir="ltr" class="w-full h-11 px-3.5 rounded-xl bg-[#F8F6FC] dark:bg-[#0F0B1D] border border-[#E7E2F4] dark:border-[#2A2047] font-mono text-sm focus:outline-none focus:border-brand-600" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-[#4C4366] dark:text-[#BDB3D9] mb-1.5">إصدار البوت / الوصف الفرعي</label>
+            <input type="text" id="settingBotVersion" dir="ltr" class="w-full h-11 px-3.5 rounded-xl bg-[#F8F6FC] dark:bg-[#0F0B1D] border border-[#E7E2F4] dark:border-[#2A2047] text-sm focus:outline-none focus:border-brand-600" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-[#4C4366] dark:text-[#BDB3D9] mb-1.5">العنوان الرئيسي</label>
+            <input type="text" id="settingHeroTitle" class="w-full h-11 px-3.5 rounded-xl bg-[#F8F6FC] dark:bg-[#0F0B1D] border border-[#E7E2F4] dark:border-[#2A2047] text-sm focus:outline-none focus:border-brand-600" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-[#4C4366] dark:text-[#BDB3D9] mb-1.5">الوصف المختصر</label>
+            <textarea id="settingHeroSubtitle" rows="3" class="w-full p-3.5 rounded-xl bg-[#F8F6FC] dark:bg-[#0F0B1D] border border-[#E7E2F4] dark:border-[#2A2047] text-sm focus:outline-none focus:border-brand-600"></textarea>
+          </div>
+          <button type="submit" class="inline-flex items-center gap-2 h-10 px-5 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-sm font-bold shadow-violet-glow">
+            <i data-lucide="save" class="w-4 h-4"></i>
+            <span>حفظ الإعدادات</span>
+          </button>
+        </form>
+
+        <div class="space-y-5">
+          <form id="changePwdForm" class="rounded-2xl bg-white dark:bg-[#161028] border border-[#E7E2F4] dark:border-[#2A2047] p-5 sm:p-6 shadow-card space-y-4">
+            <h3 class="text-base font-extrabold flex items-center gap-2">
+              <i data-lucide="key-round" class="w-4 h-4 text-brand-600"></i>
+              <span>كلمة مرور الإدارة</span>
+            </h3>
+            <input type="password" id="newPwdInput" placeholder="كلمة المرور الجديدة (4 أحرف فأكثر)" class="w-full h-11 px-3.5 rounded-xl bg-[#F8F6FC] dark:bg-[#0F0B1D] border border-[#E7E2F4] dark:border-[#2A2047] text-sm focus:outline-none focus:border-brand-600" />
+            <button type="submit" class="inline-flex items-center gap-2 h-10 px-5 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-sm font-bold">
+              <i data-lucide="shield" class="w-4 h-4"></i>
+              <span>تحديث كلمة المرور</span>
+            </button>
+          </form>
+
+          <div class="rounded-2xl bg-white dark:bg-[#161028] border border-[#E7E2F4] dark:border-[#2A2047] p-5 sm:p-6 shadow-card space-y-3">
+            <h3 class="text-base font-extrabold flex items-center gap-2">
+              <i data-lucide="info" class="w-4 h-4 text-brand-600"></i>
+              <span>كيف تنشر تعديلاتك للزوار؟</span>
+            </h3>
+            <p class="text-xs text-[#61587D] dark:text-[#9D93BF] leading-relaxed">
+              على نفس المتصفح تتزامن التعديلات تلقائياً مع <code class="font-mono">index.html</code>. وعند رفع الموقع على استضافة ثابتة، اضغط <strong>تصدير commands-data.js</strong> واستبدل الملف بجانب <code class="font-mono">index.html</code> ليظهر التحديث لجميع الزوار.
+            </p>
+            <button type="button" id="resetDefaultBtn" class="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/30 text-rose-700 dark:text-rose-300 text-xs font-bold hover:bg-rose-100">
+              <i data-lucide="refresh-ccw" class="w-3.5 h-3.5"></i>
+              <span>استعادة أوامر يامازاكي الافتراضية</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ADD / EDIT MODAL -->
+  <div id="editorModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#0C071A]/65 backdrop-blur-sm p-0 sm:p-4">
+    <form id="editorForm" class="animate-modal w-full sm:max-w-3xl max-h-[94vh] bg-white dark:bg-[#150F26] rounded-t-3xl sm:rounded-3xl border border-[#E7E2F4] dark:border-[#2A2047] shadow-2xl flex flex-col overflow-hidden">
+      <div class="p-5 sm:px-6 border-b border-[#EFEAF9] dark:border-[#241B3E] flex items-center justify-between gap-3">
+        <div>
+          <h3 id="editorTitle" class="text-lg font-extrabold text-[#18122B] dark:text-white">إضافة أمر JavaScript جديد</h3>
+          <p class="text-xs text-[#61587D] dark:text-[#9D93BF]">صيغة إضافات Yamazaki Bot (<span class="font-mono">export default handler</span>)</p>
+        </div>
+        <button type="button" id="closeEditorBtn" class="w-9 h-9 rounded-xl bg-[#F3EFFB] dark:bg-[#231A3D] text-[#524B6B] dark:text-[#BDB3D9] flex items-center justify-center">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-5 sm:p-6 overflow-y-auto space-y-4 flex-1">
+        <input type="hidden" id="editId" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <div class="sm:col-span-2">
+            <label for="editTitleInput" class="block text-xs font-bold text-[#3D3557] dark:text-[#CEC5EA] mb-1.5">اسم الأمر (بالعربي) *</label>
+            <input type="text" id="editTitleInput" required placeholder="مثال: طرد عضو من المجموعة" class="w-full h-11 px-3.5 rounded-xl bg-[#F8F6FC] dark:bg-[#0F0B1D] border border-[#E7E2F4] dark:border-[#2A2047] text-sm focus:outline-none focus:border-brand-600" />
+          </div>
+          <div>
+            <label for="editTriggerInput" class="block text-xs font-bold text-[#3D3557] dark:text-[#CEC5EA] mb-1.5">الأمر الرئيسي *</label>
+            <input type="text" id="editTriggerInput" dir="ltr" required placeholder=".طرد" class="w-full h-11 px-3.5 rounded-xl bg-[#F8F6FC] dark:bg-[#0F0B1D] border border-[#E7E2F4] dark:border-[#2A2047] font-mono text-sm text-left focus:outline-none focus:border-brand-600" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <div>
+            <label for="editFilenameInput" class="block text-xs font-bold text-[#3D3557] dark:text-[#CEC5EA] mb-1.5">اسم ملف الإضافة *</label>
+            <input type="text" id="editFilenameInput" dir="ltr" required placeholder="طرد.js" class="w-full h-11 px-3.5 rounded-xl bg-[#F8F6FC] dark:bg-[#0F0B1D] border border-[#E7E2F4] dark:border-[#2A2047] font-mono text-sm text-left focus:outline-none focus:border-brand-600" />
+          </div>
+          <div>
+            <label for="editCategorySelect" class="block text-xs font-bold text-[#3D3557] dark:text-[#CEC5EA] mb-1.5">التصنيف</label>
+            <select id="editCategorySelect" class="w-full h-11 px-3 rounded-xl bg-[#F8F6FC] dark:bg-[#0F0B1D] border border-[#E7E2F4] dark:border-[#2A2047] text-sm font-semibold focus:outline-none focus:border-brand-600">
+              <option value="إدارة المجموعات">إدارة المجموعات</option>
+              <option value="الحماية">الحماية</option>
+              <option value="الأدوات">الأدوات</option>
+              <option value="الذكاء الاصطناعي">الذكاء الاصطناعي</option>
+              <option value="الديني">الديني</option>
+              <option value="الألعاب">الألعاب</option>
+              <option value="المطور">المطور</option>
+            </select>
+          </div>
+          <div>
+            <label for="editCooldownInput" class="block text-xs font-bold text-[#3D3557] dark:text-[#CEC5EA] mb-1.5">الكولداون (ثواني)</label>
+            <input type="number" id="editCooldownInput" min="0" max="300" value="3" class="w-full h-11 px-3.5 rounded-xl bg-[#F8F6FC] dark:bg-[#0F0B1D] border border-[#E7E2F4] dark:border-[#2A2047] text-sm focus:outline-none focus:border-brand-600" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <div class="sm:col-span-2">
+            <label for="editAliasesInput" class="block text-xs font-bold text-[#3D3557] dark:text-[#CEC5EA] mb-1.5">الاختصارات البديلة (مفصولة بفاصلة)</label>
+            <input type="text" id="editAliasesInput" placeholder="طرد, kick" class="w-full h-11 px-3.5 rounded-xl bg-[#F8F6FC] dark:bg-[#0F0B1D] border border-[#E7E2F4] dark:border-[#2A2047] text-sm focus:outline-none focus:border-brand-600" />
+          </div>
+          <div>
+            <label for="editStatusSelect" class="block text-xs font-bold text-[#3D3557] dark:text-[#CEC5EA] mb-1.5">حالة النشر</label>
+            <select id="editStatusSelect" class="w-full h-11 px-3 rounded-xl bg-[#F8F6FC] dark:bg-[#0F0B1D] border border-[#E7E2F4] dark:border-[#2A2047] text-sm font-semibold focus:outline-none focus:border-brand-600">
+              <option value="published">منشور للزوار</option>
+              <option value="draft">مسودة (مخفي)</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="editDescriptionInput" class="block text-xs font-bold text-[#3D3557] dark:text-[#CEC5EA] mb-1.5">وصف الأمر *</label>
+          <textarea id="editDescriptionInput" required rows="2" placeholder="اشرح وظيفة الإضافة بوضوح..." class="w-full p-3.5 rounded-xl bg-[#F8F6FC] dark:bg-[#0F0B1D] border border-[#E7E2F4] dark:border-[#2A2047] text-sm focus:outline-none focus:border-brand-600"></textarea>
+        </div>
+
+        <div>
+          <label for="editUsageInput" class="block text-xs font-bold text-[#3D3557] dark:text-[#CEC5EA] mb-1.5">طريقة الاستخدام</label>
+          <input type="text" id="editUsageInput" placeholder=".طرد @العضو أو الرد على رسالته" class="w-full h-11 px-3.5 rounded-xl bg-[#F8F6FC] dark:bg-[#0F0B1D] border border-[#E7E2F4] dark:border-[#2A2047] text-sm focus:outline-none focus:border-brand-600" />
+        </div>
+
+        <!-- Permissions Checkboxes -->
+        <div class="rounded-xl bg-[#F8F6FC] dark:bg-[#1B1430] border border-[#E7E2F4] dark:border-[#2A2047] p-3.5">
+          <div class="text-xs font-bold text-[#3D3557] dark:text-[#CEC5EA] mb-2">صلاحيات وشروط التشغيل</div>
+          <div class="flex flex-wrap items-center gap-4 text-xs sm:text-sm font-semibold">
+            <label class="inline-flex items-center gap-2 cursor-pointer"><input type="checkbox" id="permGroup" class="w-4 h-4 accent-brand-700" /><span>مجموعات فقط</span></label>
+            <label class="inline-flex items-center gap-2 cursor-pointer"><input type="checkbox" id="permAdmin" class="w-4 h-4 accent-brand-700" /><span>مشرف</span></label>
+            <label class="inline-flex items-center gap-2 cursor-pointer"><input type="checkbox" id="permBotAdmin" class="w-4 h-4 accent-brand-700" /><span>البوت مشرف</span></label>
+            <label class="inline-flex items-center gap-2 cursor-pointer"><input type="checkbox" id="permOwner" class="w-4 h-4 accent-brand-700" /><span>مطور فقط</span></label>
+          </div>
+        </div>
+
+        <!-- Code Editor -->
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+            <label for="editCodeInput" class="text-xs font-bold text-[#3D3557] dark:text-[#CEC5EA]">كود JavaScript (ESM) *</label>
+            <div class="flex items-center gap-2">
+              <button type="button" id="insertTemplateBtn" class="text-[11px] font-bold px-2.5 py-1 rounded-lg border border-[#DDD6FE] dark:border-[#342659] text-brand-700 dark:text-brand-300 hover:bg-brand-50">إدراج قالب يامازاكي</button>
+              <button type="button" id="togglePreviewBtn" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-brand-100 text-brand-700 dark:bg-brand-900/50 dark:text-brand-300 hover:bg-brand-200">معاينة ملوّنة</button>
+            </div>
+          </div>
+          <div class="rounded-2xl overflow-hidden border border-[#2B204A] bg-obsidian-950">
+            <textarea id="editCodeInput" required dir="ltr" spellcheck="false" rows="10" placeholder="let handler = async (m, { conn }) => { ... }" class="w-full p-4 bg-obsidian-950 text-[#ECE8FA] placeholder:text-[#6B628A] font-mono text-xs sm:text-[13px] leading-relaxed text-left focus:outline-none code-scroll resize-y"></textarea>
+            <pre id="codePreview" dir="ltr" class="hidden p-4 text-xs sm:text-[13px] leading-relaxed font-mono text-[#ECE8FA] text-left overflow-x-auto code-scroll max-h-[300px] min-h-[200px]"></pre>
+          </div>
+          <div id="codeStats" class="text-[11px] font-mono text-[#7B7294] mt-1">0 سطر</div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-5">
+          <label class="inline-flex items-center gap-2 cursor-pointer text-xs sm:text-sm font-semibold"><input type="checkbox" id="editFeatured" class="w-4 h-4 accent-brand-700" /><span>شارة «مميز»</span></label>
+          <label class="inline-flex items-center gap-2 cursor-pointer text-xs sm:text-sm font-semibold"><input type="checkbox" id="editNew" class="w-4 h-4 accent-brand-700" /><span>شارة «جديد»</span></label>
+        </div>
+      </div>
+
+      <div class="p-4 sm:px-6 border-t border-[#EFEAF9] dark:border-[#241B3E] bg-[#FAF8FE] dark:bg-[#120D21] flex items-center justify-end gap-2.5">
+        <button type="button" id="cancelEditorBtn" class="h-10 px-4 rounded-xl border border-[#DDD6FE] dark:border-[#342659] text-sm font-semibold text-[#524B6B] dark:text-[#C4B5FD]">إلغاء</button>
+        <button type="submit" id="saveBtn" class="inline-flex items-center gap-2 h-10 px-6 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-sm font-bold shadow-violet-glow">
+          <i data-lucide="save" class="w-4 h-4"></i>
+          <span>حفظ الأمر</span>
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Confirm Modal -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-[60] flex items-center justify-center bg-[#0C071A]/70 backdrop-blur-sm p-4">
+    <div class="animate-modal w-full max-w-sm rounded-3xl bg-white dark:bg-[#161028] border border-[#E7E2F4] dark:border-[#2A2047] p-6 shadow-2xl text-center space-y-4">
+      <div class="w-12 h-12 mx-auto rounded-2xl bg-rose-100 dark:bg-rose-950/60 text-rose-600 flex items-center justify-center">
+        <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+      </div>
+      <div>
+        <h3 id="confirmTitle" class="text-base font-extrabold">تأكيد</h3>
+        <p id="confirmMessage" class="text-xs sm:text-sm text-[#61587D] dark:text-[#9D93BF] mt-1"></p>
+      </div>
+      <div class="flex gap-2.5">
+        <button type="button" id="confirmCancelBtn" class="flex-1 h-10 rounded-xl border border-[#DDD6FE] dark:border-[#342659] text-sm font-semibold">إلغاء</button>
+        <button type="button" id="confirmAcceptBtn" class="flex-1 h-10 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold">تأكيد</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[70] flex flex-col items-center gap-2 pointer-events-none w-full max-w-sm px-4"></div>
+
+  <script src="commands-data.js"></script>
+  <script>
+    (() => {
+      const STORAGE_KEYS = {
+        commands: 'yamazaki_commands_v2',
+        settings: 'yamazaki_settings_v2',
+        password: 'yamazaki_admin_pwd_v2',
+        auth: 'yamazaki_admin_auth_v2',
+        theme: 'yamazaki_theme_v2'
+      };
+
+      const PLUGIN_TEMPLATE = `let handler = async (m, { conn, text, usedPrefix, command }) => {
+  if (!text) {
+    return conn.reply(m.chat, \`📌 الاستخدام: *\${usedPrefix}\${command} <النص>*\`, m)
+  }
+
+  await m.react('⚡').catch(() => {})
+  return conn.reply(m.chat, \`✅ تم التنفيذ: \${text}\`, m)
+}
+
+handler.help = ['اسم_الامر']
+handler.tags = ['tools']
+handler.command = ['اسم_الامر', 'alias']
+handler.cooldown = 3
+
+export default handler`;
+
+      function readStorage(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch { return fallback; }
+      }
+      function writeStorage(key, val) {
+        try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
+      }
+
+      const defaultSettings = window.YAMAZAKI_DEFAULT_SETTINGS || {
+        siteName: 'Yamazaki Commands',
+        botVersion: 'v3.2.0 • JavaScript ESM',
+        prefix: '.',
+        heroTitle: 'أوامر وإضافات بوت يامازاكي الجاهزة',
+        heroSubtitle: 'مكتبة أوامر JavaScript جاهزة للنسخ أو التحميل المباشر.'
+      };
+      const defaultCommands = window.YAMAZAKI_DEFAULT_COMMANDS || [];
+
+      const state = {
+        commands: readStorage(STORAGE_KEYS.commands, defaultCommands),
+        settings: { ...defaultSettings, ...readStorage(STORAGE_KEYS.settings, {}) },
+        password: readStorage(STORAGE_KEYS.password, 'admin123'),
+        authed: readStorage(STORAGE_KEYS.auth, false),
+        tab: 'commands',
+        query: '',
+        statusFilter: 'all',
+        confirmFn: null,
+        preview: false
+      };
+
+      function escapeHtml(str) {
+        return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      }
+
+      function highlightJS(code) {
+        const re = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/|`(?:\\.|[^`\\])*`|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\b(?:import|export|default|from|const|let|var|async|await|function|return|if|else|for|while|try|catch|throw|new|true|false|null|undefined|typeof)\b|\b\d+\b|\b[A-Za-z_][A-Za-z0-9_]*(?=\s*\())/g;
+        let out = '', last = 0, m;
+        while ((m = re.exec(code)) !== null) {
+          out += escapeHtml(code.slice(last, m.index));
+          const t = m[0];
+          let cls = 'tok-fn';
+          if (t.startsWith('//') || t.startsWith('/*')) cls = 'tok-com';
+          else if (t.startsWith('"') || t.startsWith("'") || t.startsWith('`')) cls = 'tok-str';
+          else if (/^\d+$/.test(t)) cls = 'tok-num';
+          else if (/^(import|export|default|from|const|let|var|async|await|function|return|if|else|for|while|try|catch|throw|new|true|false|null|undefined|typeof)$/.test(t)) cls = 'tok-kw';
+          out += `<span class="${cls}">${escapeHtml(t)}</span>`;
+          last = re.lastIndex;
+        }
+        return out + escapeHtml(code.slice(last));
+      }
+
+      function refreshIcons() {
+        if (window.lucide?.createIcons) window.lucide.createIcons();
+      }
+
+      function toast(msg, type = 'success') {
+        const box = document.getElementById('toastContainer');
+        const el = document.createElement('div');
+        const cls = type === 'error' ? 'bg-rose-600 text-white' : type === 'info' ? 'bg-obsidian-900 text-white border border-brand-500/40' : 'bg-brand-800 text-white border border-brand-400/30';
+        const icon = type === 'error' ? 'alert-circle' : type === 'info' ? 'info' : 'check-circle-2';
+        el.className = `animate-toast pointer-events-auto flex items-center gap-2 px-4 py-2.5 rounded-2xl shadow-xl text-xs sm:text-sm font-semibold ${cls}`;
+        el.innerHTML = `<i data-lucide="${icon}" class="w-4 h-4 shrink-0"></i><span>${escapeHtml(msg)}</span>`;
+        box.appendChild(el);
+        refreshIcons();
+        setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity .2s'; setTimeout(() => el.remove(), 220); }, 2400);
+      }
+
+      function downloadFile(name, content, mime = 'text/plain;charset=utf-8') {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = name;
+        document.body.appendChild(a); a.click(); a.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      function todayISO() { return new Date().toISOString().slice(0, 10); }
+
+      function applyTheme(mode) {
+        const dark = mode === 'dark';
+        document.documentElement.classList.toggle('dark', dark);
+        document.getElementById('themeIcon').setAttribute('data-lucide', dark ? 'sun' : 'moon');
+        writeStorage(STORAGE_KEYS.theme, mode);
+        refreshIcons();
+      }
+
+      function permSummary(p = {}) {
+        const tags = [];
+        if (p.owner) tags.push('مطور');
+        if (p.group) tags.push('مجموعات');
+        if (p.admin) tags.push('مشرف');
+        if (p.botAdmin) tags.push('البوت مشرف');
+        return tags.length ? tags.join(' • ') : 'الجميع';
+      }
+
+      function openConfirm(title, message, fn) {
+        document.getElementById('confirmTitle').textContent = title;
+        document.getElementById('confirmMessage').textContent = message;
+        state.confirmFn = fn;
+        document.getElementById('confirmModal').classList.remove('hidden');
+      }
+      function closeConfirm() {
+        document.getElementById('confirmModal').classList.add('hidden');
+        state.confirmFn = null;
+      }
+
+      function render() {
+        document.getElementById('adminSiteLabel').textContent = `${state.settings.siteName} • JavaScript ESM`;
+        document.getElementById('loginCard').classList.toggle('hidden', state.authed);
+        document.getElementById('workspace').classList.toggle('hidden', !state.authed);
+        document.getElementById('headerLogoutBtn').classList.toggle('hidden', !state.authed);
+        if (!state.authed) { refreshIcons(); return; }
+
+        document.querySelectorAll('.subtab-btn').forEach(btn => {
+          const active = btn.dataset.adminTab === state.tab;
+          btn.className = `subtab-btn px-4 py-2 rounded-lg text-xs font-bold transition-all ${active ? 'bg-white dark:bg-[#2A1F4B] text-brand-700 dark:text-brand-200 shadow-sm' : 'text-[#61587D] dark:text-[#9D93BF]'}`;
+        });
+        document.getElementById('tabCommands').classList.toggle('hidden', state.tab !== 'commands');
+        document.getElementById('tabSettings').classList.toggle('hidden', state.tab !== 'settings');
+
+        // Fill settings
+        document.getElementById('settingSiteName').value = state.settings.siteName || '';
+        document.getElementById('settingPrefix').value = state.settings.prefix || '.';
+        document.getElementById('settingBotVersion').value = state.settings.botVersion || '';
+        document.getElementById('settingHeroTitle').value = state.settings.heroTitle || '';
+        document.getElementById('settingHeroSubtitle').value = state.settings.heroSubtitle || '';
+
+        // KPIs
+        const pub = state.commands.filter(c => c.status === 'published').length;
+        const drafts = state.commands.length - pub;
+        const copies = state.commands.reduce((s, c) => s + (Number(c.copies) || 0), 0);
+        const ownerCnt = state.commands.filter(c => c.perms?.owner).length;
+        document.getElementById('kpiTotal').textContent = state.commands.length;
+        document.getElementById('kpiPublishedSub').textContent = `${pub} منشور`;
+        document.getElementById('kpiCopies').textContent = copies.toLocaleString('en-US');
+        document.getElementById('kpiDrafts').textContent = drafts;
+        document.getElementById('kpiOwner').textContent = ownerCnt;
+
+        const q = state.query.trim().toLowerCase();
+        const list = state.commands.filter(c => {
+          if (state.statusFilter !== 'all' && c.status !== state.statusFilter) return false;
+          if (!q) return true;
+          return (c.title || '').toLowerCase().includes(q) || (c.trigger || '').toLowerCase().includes(q) || (c.filename || '').toLowerCase().includes(q) || (c.category || '').toLowerCase().includes(q);
+        });
+
+        const tbody = document.getElementById('tableBody');
+        const mCards = document.getElementById('mobileCards');
+        const empty = document.getElementById('adminEmpty');
+        if (!list.length) {
+          tbody.innerHTML = ''; mCards.innerHTML = ''; empty.classList.remove('hidden'); refreshIcons(); return;
+        }
+        empty.classList.add('hidden');
+
+        tbody.innerHTML = list.map(c => `
+          <tr class="hover:bg-[#FAF8FE] dark:hover:bg-[#1C1432] transition-colors">
+            <td class="py-3.5 px-4">
+              <div class="flex items-center gap-2.5">
+                <span dir="ltr" class="font-mono text-[11px] font-bold px-2 py-1 rounded-lg bg-brand-700 text-white shrink-0">${escapeHtml(c.trigger)}</span>
+                <div class="min-w-0">
+                  <div class="font-bold text-[#18122B] dark:text-white truncate max-w-[230px]">${escapeHtml(c.title)}</div>
+                  <div dir="ltr" class="text-[11px] font-mono text-[#756C91] dark:text-[#968CB8] text-right">plugins/${escapeHtml(c.filename || 'cmd.js')}</div>
+                </div>
+              </div>
+            </td>
+            <td class="py-3.5 px-3 text-xs font-semibold">${escapeHtml(c.category)}</td>
+            <td class="py-3.5 px-3 text-xs text-[#61587D] dark:text-[#A89EC8]">${escapeHtml(permSummary(c.perms))}</td>
+            <td class="py-3.5 px-3">
+              <button type="button" data-act="toggle" data-id="${c.id}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold ${c.status === 'published' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300' : 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300'}">
+                <span class="w-1.5 h-1.5 rounded-full ${c.status === 'published' ? 'bg-emerald-500' : 'bg-amber-500'}"></span>
+                ${c.status === 'published' ? 'منشور' : 'مسودة'}
+              </button>
+            </td>
+            <td class="py-3.5 px-3 font-mono text-xs font-bold">${Number(c.copies || 0)}</td>
+            <td class="py-3.5 px-4">
+              <div class="flex items-center justify-end gap-1.5">
+                <button type="button" data-act="edit" data-id="${c.id}" title="تعديل" class="w-8 h-8 rounded-lg bg-brand-50 dark:bg-brand-900/40 text-brand-700 dark:text-brand-300 hover:bg-brand-100 flex items-center justify-center"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                <button type="button" data-act="dup" data-id="${c.id}" title="استنساخ" class="w-8 h-8 rounded-lg bg-[#F2EFFA] dark:bg-[#231A3D] text-[#524B6B] dark:text-[#C4B5FD] flex items-center justify-center"><i data-lucide="copy-plus" class="w-3.5 h-3.5"></i></button>
+                <button type="button" data-act="dl" data-id="${c.id}" title="تحميل .js" class="w-8 h-8 rounded-lg bg-[#F2EFFA] dark:bg-[#231A3D] text-[#524B6B] dark:text-[#C4B5FD] flex items-center justify-center"><i data-lucide="download" class="w-3.5 h-3.5"></i></button>
+                <button type="button" data-act="del" data-id="${c.id}" title="حذف" class="w-8 h-8 rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-600 flex items-center justify-center"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+              </div>
+            </td>
+          </tr>
+        `).join('');
+
+        mCards.innerHTML = list.map(c => `
+          <div class="rounded-2xl bg-white dark:bg-[#161028] border border-[#E7E2F4] dark:border-[#2A2047] p-4 shadow-card space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span dir="ltr" class="font-mono text-[11px] font-bold px-2 py-0.5 rounded-lg bg-brand-700 text-white">${escapeHtml(c.trigger)}</span>
+                <span dir="ltr" class="font-mono text-[10px] font-semibold px-2 py-0.5 rounded-md bg-[#F2EFFA] dark:bg-[#231A3D] text-[#4C4366] dark:text-[#C4B5FD]">${escapeHtml(c.filename || 'cmd.js')}</span>
+              </div>
+              <button type="button" data-act="toggle" data-id="${c.id}" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${c.status === 'published' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300' : 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300'}">${c.status === 'published' ? 'منشور' : 'مسودة'}</button>
+            </div>
+            <div>
+              <div class="font-extrabold text-sm">${escapeHtml(c.title)}</div>
+              <div class="text-xs text-[#61587D] dark:text-[#9D93BF] mt-0.5 line-clamp-2">${escapeHtml(c.description)}</div>
+            </div>
+            <div class="flex items-center justify-between pt-2 border-t border-[#F1ECFA] dark:border-[#22193A]">
+              <span class="text-[11px] text-[#756C91] font-semibold">${escapeHtml(c.category)} • ${escapeHtml(permSummary(c.perms))}</span>
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-act="edit" data-id="${c.id}" class="h-8 px-3 rounded-lg bg-brand-700 text-white text-xs font-bold inline-flex items-center gap-1"><i data-lucide="pencil" class="w-3 h-3"></i>تعديل</button>
+                <button type="button" data-act="del" data-id="${c.id}" class="w-8 h-8 rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-600 flex items-center justify-center"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+              </div>
+            </div>
+          </div>
+        `).join('');
+
+        refreshIcons();
+      }
+
+      function setPreview(on) {
+        state.preview = on;
+        const ta = document.getElementById('editCodeInput');
+        const pre = document.getElementById('codePreview');
+        const btn = document.getElementById('togglePreviewBtn');
+        if (on) {
+          pre.innerHTML = highlightJS(ta.value || '// لا يوجد كود');
+          ta.classList.add('hidden'); pre.classList.remove('hidden'); btn.textContent = 'العودة للتحرير';
+        } else {
+          pre.classList.add('hidden'); ta.classList.remove('hidden'); btn.textContent = 'معاينة ملوّنة'; ta.focus();
+        }
+      }
+
+      function updateCodeStats() {
+        const v = document.getElementById('editCodeInput').value;
+        document.getElementById('codeStats').textContent = `${v ? v.split('\n').length : 0} سطر • ${v.length} حرف`;
+      }
+
+      function openEditor(id = null) {
+        setPreview(false);
+        const edit = Boolean(id);
+        document.getElementById('editorTitle').textContent = edit ? 'تعديل أمر JavaScript' : 'إضافة أمر JavaScript جديد';
+        document.getElementById('saveBtn').innerHTML = `<i data-lucide="save" class="w-4 h-4"></i><span>${edit ? 'حفظ التعديلات' : 'حفظ ونشر الأمر'}</span>`;
+        if (edit) {
+          const c = state.commands.find(x => x.id === id);
+          if (!c) return;
+          document.getElementById('editId').value = c.id;
+          document.getElementById('editTitleInput').value = c.title || '';
+          document.getElementById('editTriggerInput').value = c.trigger || '';
+          document.getElementById('editFilenameInput').value = c.filename || '';
+          document.getElementById('editCategorySelect').value = c.category || 'الأدوات';
+          document.getElementById('editCooldownInput').value = Number(c.cooldown || 0);
+          document.getElementById('editAliasesInput').value = (c.aliases || []).join(', ');
+          document.getElementById('editStatusSelect').value = c.status || 'published';
+          document.getElementById('editDescriptionInput').value = c.description || '';
+          document.getElementById('editUsageInput').value = c.usage || '';
+          document.getElementById('permGroup').checked = Boolean(c.perms?.group);
+          document.getElementById('permAdmin').checked = Boolean(c.perms?.admin);
+          document.getElementById('permBotAdmin').checked = Boolean(c.perms?.botAdmin);
+          document.getElementById('permOwner').checked = Boolean(c.perms?.owner);
+          document.getElementById('editCodeInput').value = c.code || '';
+          document.getElementById('editFeatured').checked = Boolean(c.featured);
+          document.getElementById('editNew').checked = Boolean(c.isNew);
+        } else {
+          document.getElementById('editorForm').reset();
+          document.getElementById('editId').value = '';
+          document.getElementById('editCooldownInput').value = 3;
+          document.getElementById('editStatusSelect').value = 'published';
+          document.getElementById('editNew').checked = true;
+        }
+        updateCodeStats();
+        document.getElementById('editorModal').classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+        refreshIcons();
+      }
+
+      function closeEditor() {
+        document.getElementById('editorModal').classList.add('hidden');
+        document.body.style.overflow = '';
+      }
+
+      // Events
+      document.getElementById('themeToggleBtn').addEventListener('click', () => {
+        applyTheme(document.documentElement.classList.contains('dark') ? 'light' : 'dark');
+      });
+      document.getElementById('fillDemoPwdBtn').addEventListener('click', () => {
+        document.getElementById('passwordInput').value = state.password;
+      });
+      document.getElementById('togglePwdBtn').addEventListener('click', () => {
+        const inp = document.getElementById('passwordInput');
+        const show = inp.type === 'password';
+        inp.type = show ? 'text' : 'password';
+        document.querySelector('#togglePwdBtn i').setAttribute('data-lucide', show ? 'eye-off' : 'eye');
+        refreshIcons();
+      });
+      document.getElementById('loginForm').addEventListener('submit', e => {
+        e.preventDefault();
+        if (document.getElementById('passwordInput').value === state.password) {
+          document.getElementById('loginError').classList.add('hidden');
+          document.getElementById('passwordInput').value = '';
+          state.authed = true;
+          writeStorage(STORAGE_KEYS.auth, true);
+          toast('أهلاً بك في لوحة الإدارة');
+          render();
+        } else {
+          document.getElementById('loginError').classList.remove('hidden');
+        }
+      });
+      document.getElementById('headerLogoutBtn').addEventListener('click', () => {
+        state.authed = false; writeStorage(STORAGE_KEYS.auth, false);
+        toast('تم تسجيل الخروج', 'info'); render();
+      });
+      document.querySelectorAll('.subtab-btn').forEach(btn => {
+        btn.addEventListener('click', () => { state.tab = btn.dataset.adminTab; render(); });
+      });
+      document.getElementById('adminSearch').addEventListener('input', e => { state.query = e.target.value; render(); });
+      document.getElementById('adminStatusFilter').addEventListener('change', e => { state.statusFilter = e.target.value; render(); });
+      document.getElementById('addCommandBtn').addEventListener('click', () => openEditor(null));
+
+      const onAction = e => {
+        const btn = e.target.closest('[data-act]');
+        if (!btn) return;
+        const id = btn.dataset.id, act = btn.dataset.act;
+        const cmd = state.commands.find(x => x.id === id);
+        if (!cmd) return;
+        if (act === 'edit') openEditor(id);
+        else if (act === 'toggle') {
+          cmd.status = cmd.status === 'published' ? 'draft' : 'published';
+          cmd.updatedAt = todayISO();
+          writeStorage(STORAGE_KEYS.commands, state.commands);
+          toast(cmd.status === 'published' ? 'تم نشر الأمر' : 'تم تحويله لمسودة', 'info');
+          render();
+        } else if (act === 'dup') {
+          state.commands.unshift({ ...cmd, id: `ymz-${Date.now()}`, title: `${cmd.title} (نسخة)`, status: 'draft', copies: 0, updatedAt: todayISO() });
+          writeStorage(STORAGE_KEYS.commands, state.commands);
+          toast('تم استنساخ الأمر كمسودة'); render();
+        } else if (act === 'dl') {
+          downloadFile(cmd.filename || 'command.js', cmd.code || '', 'text/javascript;charset=utf-8');
+          toast(`تم تحميل ${cmd.filename}`);
+        } else if (act === 'del') {
+          openConfirm('حذف الأمر', `سيتم حذف «${cmd.title}» (${cmd.filename}) نهائياً.`, () => {
+            state.commands = state.commands.filter(x => x.id !== id);
+            writeStorage(STORAGE_KEYS.commands, state.commands);
+            toast('تم حذف الأمر', 'info'); render();
+          });
+        }
+      };
+      document.getElementById('tableBody').addEventListener('click', onAction);
+      document.getElementById('mobileCards').addEventListener('click', onAction);
+
+      // Export commands-data.js ready for static hosting
+      document.getElementById('exportDataJsBtn').addEventListener('click', () => {
+        const content = `// بيانات أوامر بوت يامازاكي - مُصدّرة من لوحة الإدارة (${todayISO()})\n`
+          + `window.YAMAZAKI_DEFAULT_SETTINGS = ${JSON.stringify(state.settings, null, 2)};\n\n`
+          + `window.YAMAZAKI_DEFAULT_COMMANDS = ${JSON.stringify(state.commands, null, 2)};\n`;
+        downloadFile('commands-data.js', content, 'text/javascript;charset=utf-8');
+        toast('تم تصدير commands-data.js — استبدله بجانب index.html');
+      });
+
+      document.getElementById('exportJsonBtn').addEventListener('click', () => {
+        downloadFile(`yamazaki-commands-${todayISO()}.json`, JSON.stringify({ settings: state.settings, commands: state.commands }, null, 2), 'application/json');
+        toast('تم تصدير نسخة JSON');
+      });
+      document.getElementById('importJsonBtn').addEventListener('click', () => document.getElementById('importJsonInput').click());
+      document.getElementById('importJsonInput').addEventListener('change', e => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const r = new FileReader();
+        r.onload = () => {
+          try {
+            const p = JSON.parse(String(r.result));
+            const list = Array.isArray(p) ? p : p.commands;
+            if (!Array.isArray(list)) throw new Error();
+            state.commands = list.filter(x => x && x.title && x.code);
+            if (p.settings) {
+              state.settings = { ...state.settings, ...p.settings };
+              writeStorage(STORAGE_KEYS.settings, state.settings);
+            }
+            writeStorage(STORAGE_KEYS.commands, state.commands);
+            toast(`تم استيراد ${state.commands.length} أمراً بنجاح`);
+            render();
+          } catch { toast('ملف JSON غير صالح.', 'error'); }
+          e.target.value = '';
+        };
+        r.readAsText(file);
+      });
+
+      document.getElementById('siteSettingsForm').addEventListener('submit', e => {
+        e.preventDefault();
+        state.settings = {
+          siteName: document.getElementById('settingSiteName').value.trim() || defaultSettings.siteName,
+          prefix: document.getElementById('settingPrefix').value.trim() || '.',
+          botVersion: document.getElementById('settingBotVersion').value.trim() || defaultSettings.botVersion,
+          heroTitle: document.getElementById('settingHeroTitle').value.trim() || defaultSettings.heroTitle,
+          heroSubtitle: document.getElementById('settingHeroSubtitle').value.trim() || defaultSettings.heroSubtitle
+        };
+        writeStorage(STORAGE_KEYS.settings, state.settings);
+        toast('تم حفظ إعدادات هوية الموقع'); render();
+      });
+
+      document.getElementById('changePwdForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const np = document.getElementById('newPwdInput').value.trim();
+        if (np.length < 4) return toast('كلمة المرور 4 أحرف على الأقل.', 'error');
+        state.password = np; writeStorage(STORAGE_KEYS.password, np);
+        document.getElementById('newPwdInput').value = '';
+        toast('تم تحديث كلمة مرور الإدارة');
+      });
+
+      document.getElementById('resetDefaultBtn').addEventListener('click', () => {
+        openConfirm('استعادة الأوامر الافتراضية', 'سيتم استبدال التعديلات الحالية بأوامر يامازاكي الأصلية.', () => {
+          state.commands = JSON.parse(JSON.stringify(defaultCommands));
+          state.settings = { ...defaultSettings };
+          writeStorage(STORAGE_KEYS.commands, state.commands);
+          writeStorage(STORAGE_KEYS.settings, state.settings);
+          toast('تمت الاستعادة بنجاح'); render();
+        });
+      });
+
+      // Editor events
+      document.getElementById('closeEditorBtn').addEventListener('click', closeEditor);
+      document.getElementById('cancelEditorBtn').addEventListener('click', closeEditor);
+      document.getElementById('editorModal').addEventListener('click', e => { if (e.target.id === 'editorModal') closeEditor(); });
+      document.getElementById('togglePreviewBtn').addEventListener('click', () => setPreview(!state.preview));
+      document.getElementById('insertTemplateBtn').addEventListener('click', () => {
+        const ta = document.getElementById('editCodeInput');
+        if (!ta.value.trim()) { ta.value = PLUGIN_TEMPLATE; updateCodeStats(); toast('تم إدراج قالب يامازاكي', 'info'); }
+        else openConfirm('استبدال الكود الحالي؟', 'سيتم استبدال الكود المكتوب حالياً بقالب فارغ ليامازاكي.', () => {
+          ta.value = PLUGIN_TEMPLATE; updateCodeStats();
+        });
+      });
+
+      const codeTa = document.getElementById('editCodeInput');
+      codeTa.addEventListener('input', updateCodeStats);
+      codeTa.addEventListener('keydown', e => {
+        if (e.key === 'Tab') {
+          e.preventDefault();
+          const s = codeTa.selectionStart, end = codeTa.selectionEnd;
+          codeTa.value = codeTa.value.slice(0, s) + '  ' + codeTa.value.slice(end);
+          codeTa.selectionStart = codeTa.selectionEnd = s + 2;
+          updateCodeStats();
+        }
+      });
+
+      document.getElementById('editorForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const id = document.getElementById('editId').value;
+        const filenameRaw = document.getElementById('editFilenameInput').value.trim();
+        const filename = filenameRaw.endsWith('.js') ? filenameRaw : `${filenameRaw}.js`;
+        const aliases = document.getElementById('editAliasesInput').value.split(/[,،]/).map(s => s.trim()).filter(Boolean);
+        const payload = {
+          title: document.getElementById('editTitleInput').value.trim(),
+          trigger: document.getElementById('editTriggerInput').value.trim(),
+          filename,
+          aliases,
+          category: document.getElementById('editCategorySelect').value,
+          cooldown: Math.max(0, Number(document.getElementById('editCooldownInput').value) || 0),
+          status: document.getElementById('editStatusSelect').value,
+          description: document.getElementById('editDescriptionInput').value.trim(),
+          usage: document.getElementById('editUsageInput').value.trim(),
+          perms: {
+            group: document.getElementById('permGroup').checked,
+            admin: document.getElementById('permAdmin').checked,
+            botAdmin: document.getElementById('permBotAdmin').checked,
+            owner: document.getElementById('permOwner').checked
+          },
+          code: document.getElementById('editCodeInput').value,
+          featured: document.getElementById('editFeatured').checked,
+          isNew: document.getElementById('editNew').checked,
+          updatedAt: todayISO()
+        };
+        if (id) {
+          const i = state.commands.findIndex(x => x.id === id);
+          if (i !== -1) state.commands[i] = { ...state.commands[i], ...payload };
+          toast('تم تحديث الأمر بنجاح');
+        } else {
+          state.commands.unshift({ id: `ymz-${Date.now()}`, copies: 0, ...payload });
+          toast('تمت إضافة الأمر الجديد');
+        }
+        writeStorage(STORAGE_KEYS.commands, state.commands);
+        closeEditor(); render();
+      });
+
+      document.getElementById('confirmCancelBtn').addEventListener('click', closeConfirm);
+      document.getElementById('confirmAcceptBtn').addEventListener('click', () => { if (state.confirmFn) state.confirmFn(); closeConfirm(); });
+      document.getElementById('confirmModal').addEventListener('click', e => { if (e.target.id === 'confirmModal') closeConfirm(); });
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') {
+          if (!document.getElementById('confirmModal').classList.contains('hidden')) closeConfirm();
+          else if (!document.getElementById('editorModal').classList.contains('hidden')) closeEditor();
+        }
+      });
+
+      applyTheme(readStorage(STORAGE_KEYS.theme, 'light'));
+      render();
+    })();
+  </script>
+</body>
+</html>
